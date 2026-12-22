@@ -1,0 +1,79 @@
+%%writefile app.py
+import streamlit as st
+import pandas as pd
+import plotly.express as px
+from datetime import datetime
+
+st.set_page_config(page_title="Dashboard Amazon Sales", layout="wide")
+st.title("📊 Dashboard Analisis Penjualan Amazon")
+st.markdown("---")
+
+# Load data (pastikan file CSV ada di repo GitHub yang sama)
+@st.cache_data
+def load_data():
+    df = pd.read_csv('Dataset_Cleaned_Amazon_Sales.csv')
+    df['Date'] = pd.to_datetime(df['Date'], errors='coerce')
+    return df
+
+df = load_data()
+
+# --- FILTER INTERAKTIF (Fitur 1 & 2) ---
+st.sidebar.header("⚙️ Filter Data")
+selected_category = st.sidebar.multiselect(
+    "Kategori Produk:",
+    df['Category'].dropna().unique(),
+    default=df['Category'].dropna().unique()
+)
+selected_status = st.sidebar.multiselect(
+    "Status Pesanan:",
+    df['Status'].dropna().unique(),
+    default=df['Status'].dropna().unique()
+)
+
+df_filtered = df[
+    (df['Category'].isin(selected_category)) &
+    (df['Status'].isin(selected_status))
+]
+
+# --- KPI ---
+col1, col2, col3, col4 = st.columns(4)
+col1.metric("Total Transaksi", f"{len(df_filtered):,}")
+col2.metric("Total Pendapatan", f"${df_filtered['Amount'].sum():,.0f}")
+col3.metric("Rata-rata Qty", f"{df_filtered['Qty'].mean():.2f}")
+col4.metric("Rata-rata Order", f"${df_filtered['Amount'].mean():,.0f}")
+
+st.markdown("---")
+
+# --- 4 VISUALISASI PLOTLY ---
+row1 = st.columns(2)
+with row1[0]:
+    st.subheader("Pendapatan per Kategori")
+    fig1 = px.bar(
+        df_filtered.groupby('Category')['Amount'].sum().reset_index(),
+        x='Category', y='Amount', color='Category',
+        labels={'Amount': 'Total (USD)'}
+    )
+    st.plotly_chart(fig1, use_container_width=True)
+
+with row1[1]:
+    st.subheader("Komposisi Status Pesanan")
+    fig2 = px.pie(df_filtered, names='Status', values='Amount', hole=0.4)
+    st.plotly_chart(fig2, use_container_width=True)
+
+row2 = st.columns(2)
+with row2[0]:
+    st.subheader("Tren Pendapatan Bulanan")
+    df_temp = df_filtered.dropna(subset=['Date']).copy()
+    df_temp['Month'] = df_temp['Date'].dt.to_period('M').astype(str)
+    monthly = df_temp.groupby('Month')['Amount'].sum().reset_index()
+    fig3 = px.line(monthly, x='Month', y='Amount', markers=True)
+    st.plotly_chart(fig3, use_container_width=True)
+
+with row2[1]:
+    st.subheader("Scatter: Qty vs Amount")
+    sample = df_filtered.sample(min(3000, len(df_filtered)))
+    fig4 = px.scatter(
+        sample, x='Qty', y='Amount', color='Category',
+        hover_data=['Order ID', 'Category']
+    )
+    st.plotly_chart(fig4, use_container_width=True)
