@@ -1,1 +1,128 @@
-"import streamlit as st\n","import pandas as pd\n","import plotly.express as px\n","from datetime import datetime\n","\n","st.set_page_config(page_title=\"Dashboard Amazon Sales\", layout=\"wide\")\n","st.title(\"📊 Dashboard Analisis Penjualan Amazon\")\n","st.markdown(\"---\")\n","\n","# Load data (pastikan file CSV ada di repo GitHub yang sama)\n","@st.cache_data\n","def load_data():\n","    df = pd.read_csv('Amazon_Sales_Sample.csv')\n","    df['Date'] = pd.to_datetime(df['Date'], errors='coerce')\n","    return df\n","\n","df = load_data()\n","\n","# --- FILTER INTERAKTIF (Fitur 1 & 2) ---\n","st.sidebar.header(\"⚙️ Filter Data\")\n","selected_category = st.sidebar.multiselect(\n","    \"Kategori Produk:\",\n","    df['Category'].dropna().unique(),\n","    default=df['Category'].dropna().unique()\n",")\n","selected_status = st.sidebar.multiselect(\n","    \"Status Pesanan:\",\n","    df['Status'].dropna().unique(),\n","    default=df['Status'].dropna().unique()\n",")\n","\n","df_filtered = df[\n","    (df['Category'].isin(selected_category)) &\n","    (df['Status'].isin(selected_status))\n","]\n","\n","# --- KPI ---\n","col1, col2, col3, col4 = st.columns(4)\n","col1.metric(\"Total Transaksi\", f\"{len(df_filtered):,}\")\n","col2.metric(\"Total Pendapatan\", f\"${df_filtered['Amount'].sum():,.0f}\")\n","col3.metric(\"Rata-rata Qty\", f\"{df_filtered['Qty'].mean():.2f}\")\n","col4.metric(\"Rata-rata Order\", f\"${df_filtered['Amount'].mean():,.0f}\")\n","\n","st.markdown(\"---\")\n","\n","# --- 4 VISUALISASI PLOTLY ---\n","row1 = st.columns(2)\n","with row1[0]:\n","    st.subheader(\"Pendapatan per Kategori\")\n","    fig1 = px.bar(\n","        df_filtered.groupby('Category')['Amount'].sum().reset_index(),\n","        x='Category', y='Amount', color='Category',\n","        labels={'Amount': 'Total (USD)'}\n","    )\n","    st.plotly_chart(fig1, use_container_width=True)\n","\n","with row1[1]:\n","    st.subheader(\"Komposisi Status Pesanan\")\n","    fig2 = px.pie(df_filtered, names='Status', values='Amount', hole=0.4)\n","    st.plotly_chart(fig2, use_container_width=True)\n","\n","row2 = st.columns(2)\n","with row2[0]:\n","    st.subheader(\"Tren Pendapatan Bulanan\")\n","    df_temp = df_filtered.dropna(subset=['Date']).copy()\n","    df_temp['Month'] = df_temp['Date'].dt.to_period('M').astype(str)\n","    monthly = df_temp.groupby('Month')['Amount'].sum().reset_index()\n","    fig3 = px.line(monthly, x='Month', y='Amount', markers=True)\n","    st.plotly_chart(fig3, use_container_width=True)\n","\n","with row2[1]:\n","    st.subheader(\"Scatter: Qty vs Amount\")\n","    sample = df_filtered.sample(min(3000, len(df_filtered)))\n","    fig4 = px.scatter(\n","        sample, x='Qty', y='Amount', color='Category',\n","        hover_data=['Order ID', 'Category']\n","    )\n","    st.plotly_chart(fig4, use_container_width=True)"],"metadata":{"colab":{"base_uri":"https://localhost:8080/"},"id":"OSNg009_JkF3","executionInfo":{"status":"ok","timestamp":1797930443287,"user_tz":-420,"elapsed":20,"user":{"displayName":"Ulanchyn. 17","userId":"00846385205716039192"}},"outputId":"7b281ab4-c2ca-432a-ccd1-57a51a26b9a2"},"execution_count":1,"outputs":[{"output_type":"stream","name":"stdout","text":["Writing app.py\n"]}]},{"cell_type":"markdown","source":["Download File dari Colab"],"metadata":{"id":"z8_dJb_TJwFG"}},{"cell_type":"code","source":["from google.colab import files\n","files.download('/content/app.py')\n","files.download('/content/Amazon_Sales_Sample.csv')"],"metadata":{"colab":{"base_uri":"https://localhost:8080/","height":52},"id":"PF9rTiqlJwhy","executionInfo":{"status":"ok","timestamp":1797930502984,"user_tz":-420,"elapsed":59,"user":{"displayName":"Ulanchyn. 17","userId":"00846385205716039192"}},"outputId":"63de0de3-264a-4a49-a4a9-768a2cd4ffd4"},"execution_count":3,"outputs":[{"output_type":"display_data","data":{"text/plain":["<IPython.core.display.Javascript object>"],"application/javascript":["\n","    async function download(id, filename, size) {\n","      if (!google.colab.kernel.accessAllowed) {\n","        return;\n","      }\n","      const div = document.createElement('div');\n","      const label = document.createElement('label');\n","      label.textContent = `Downloading \"${filename}\": `;\n","      div.appendChild(label);\n","      const progress = document.createElement('progress');\n","      progress.max = size;\n","      div.appendChild(progress);\n","      document.body.appendChild(div);\n","\n","      const buffers = [];\n","      let downloaded = 0;\n","\n","      const channel = await google.colab.kernel.comms.open(id);\n","      // Send a message to notify the kernel that we're ready.\n","      channel.send({})\n","\n","      for await (const message of channel.messages) {\n","        // Send a message to notify the kernel that we're ready.\n","        channel.send({})\n","        if (message.buffers) {\n","          for (const buffer of message.buffers) {\n","            buffers.push(buffer);\n","            downloaded += buffer.byteLength;\n","            progress.value = downloaded;\n","          }\n","        }\n","      }\n","      const blob = new Blob(buffers, {type: 'application/binary'});\n","      const a = document.createElement('a');\n","      a.href = window.URL.createObjectURL(blob);\n","      a.download = filename;\n","      div.appendChild(a);\n","      a.click();\n","      div.remove();\n","    }\n","  "]},"metadata":{}},{"output_type":"display_data","data":{"text/plain":["<IPython.core.display.Javascript object>"],"application/javascript":["download(\"download_ee91766f-f58a-4619-9c09-9b02fa10efe5\", \"app.py\", 2548)"]},"metadata":{}},{"output_type":"stream","name":"stdout","text":["File /content/Amazon_Sales_Sample.csv tidak ditemukan.\n","Silakan unggah file dataset terlebih dahulu ke panel Files di sebelah kiri Colab jika ingin mengunduhnya kembali.\n"]}]},{"cell_type":"markdown","source":["Upload ke GitHub (5 Menit)"],"metadata":{"id":"yag0qhveJ-2J"}},{"cell_type":"markdown","source":["1. Buka github.com → New Repository\n","2. Nama repo: uas-visualisasi-amazon → Public → Create\n","3. Di halaman repo, klik \"uploading an existing file\"\n","4. Upload 3 file:\n","\n","a. app.py\n","\n","b. Amazon_Sales_Sample.csv\n","\n","c. requirements.txt (buat file ini isinya):\n","\n","a) streamlit\n","\n","b) pandas\n","\n","c) plotly\n","\n","5. Klik Commit changes"],"metadata":{"id":"IH-Ak7q4KAPN"}},{"cell_type":"markdown","source":["Deploy ke Streamlit Cloud (3 Menit)"],"metadata":{"id":"UKtd0D18KkMu"}},{"cell_type":"code","source":[],"metadata":{"id":"Uw97bU6TLaAq"},"execution_count":null,"outputs":[]},{"cell_type":"markdown","source":["1. Buka share.streamlit.io\n","2. Klik Sign in with GitHub\n","3. Klik New app → Deploy an app\n","4. Isi form:\n","a. Repository: uas-visualisasi-amazon\n","b. Main file path: app.py\n","c. Python version: 3.10\n","5. Klik Deploy → tunggu 1-2 menit\n","🎉 SELESAI! Kamu dapat link seperti:\n","\n","https://uas-visualisasi-amazon-xxxx.streamlit.app\n","\n","Link ini PERMANEN dan GRATIS. Dosen bisa buka kapan saja. Nggak perlu Colab Pro. Nggak perlu ngrok. Nggak ada masalah sesi."],"metadata":{"id":"n1_w6rkAKqTJ"}}]}
+import streamlit as st
+import pandas as pd
+import plotly.express as px
+from datetime import datetime
+
+# ===== KONFIGURASI HALAMAN =====
+st.set_page_config(page_title="Dashboard Amazon Sales", page_icon="🛒", layout="wide")
+st.title("🛒 Dashboard Analisis Penjualan Amazon E-Commerce")
+st.caption("Proyek UAS Visualisasi Data | Lia Khamidatul Aufa | 231101001")
+st.markdown("---")
+
+# ===== LOAD DATA =====
+@st.cache_data
+def load_data():
+    df = pd.read_csv('Amazon_Sales_Sample.csv')
+    df['Date'] = pd.to_datetime(df['Date'], errors='coerce')
+    return df
+
+try:
+    df = load_data()
+except FileNotFoundError:
+    st.error("❌ File 'Amazon_Sales_Sample.csv' tidak ditemukan di repo GitHub.")
+    st.stop()
+
+# ===== SIDEBAR: FILTER INTERAKTIF =====
+st.sidebar.header("⚙️ Filter Data")
+
+selected_category = st.sidebar.multiselect(
+    "Kategori Produk:",
+    df['Category'].dropna().unique().tolist(),
+    default=df['Category'].dropna().unique().tolist()
+)
+
+selected_status = st.sidebar.multiselect(
+    "Status Pesanan:",
+    df['Status'].dropna().unique().tolist(),
+    default=df['Status'].dropna().unique().tolist()
+)
+
+selected_state = st.sidebar.multiselect(
+    "Wilayah (State):",
+    df['ship-state'].dropna().unique().tolist(),
+    default=df['ship-state'].dropna().unique().tolist()
+)
+
+df_f = df[
+    (df['Category'].isin(selected_category)) &
+    (df['Status'].isin(selected_status)) &
+    (df['ship-state'].isin(selected_state))
+]
+
+# ===== KPI =====
+st.subheader("📌 Key Performance Indicators")
+c1, c2, c3, c4 = st.columns(4)
+c1.metric("Total Transaksi", f"{len(df_f):,}")
+c2.metric("Total Pendapatan", f"${df_f['Amount'].sum():,.0f}")
+c3.metric("Rata-rata Order", f"${df_f['Amount'].mean():,.2f}")
+c4.metric("Total Unit Terjual", f"{df_f['Qty'].sum():,.0f}")
+
+st.markdown("---")
+
+# ===== TAB NAVIGASI =====
+tab1, tab2, tab3 = st.tabs(["📈 Kategori", "🗓️ Tren Waktu", "🌏 Wilayah"])
+
+# --- TAB 1: KATEGORI ---
+with tab1:
+    col_a, col_b = st.columns(2)
+    with col_a:
+        st.subheader("Total Penjualan per Kategori")
+        fig1 = px.bar(
+            df_f.groupby('Category')['Amount'].sum().reset_index(),
+            x='Category', y='Amount', color='Category',
+            labels={'Amount': 'Total (USD)', 'Category': 'Kategori'}
+        )
+        st.plotly_chart(fig1, use_container_width=True)
+    with col_b:
+        st.subheader("Proporsi Pendapatan per Kategori")
+        fig2 = px.pie(df_f, names='Category', values='Amount', hole=0.4)
+        st.plotly_chart(fig2, use_container_width=True)
+
+    st.subheader("Scatter: Qty vs Amount")
+    sample_n = min(3000, len(df_f))
+    fig3 = px.scatter(
+        df_f.sample(sample_n, random_state=42),
+        x='Qty', y='Amount', color='Category',
+        hover_data=['Order ID', 'ship-state'],
+        labels={'Qty': 'Jumlah Unit', 'Amount': 'Nilai (USD)'}
+    )
+    st.plotly_chart(fig3, use_container_width=True)
+
+# --- TAB 2: TREN ---
+with tab2:
+    st.subheader("Tren Pendapatan Bulanan")
+    df_t = df_f.dropna(subset=['Date']).copy()
+    df_t['Bulan'] = df_t['Date'].dt.to_period('M').astype(str)
+    monthly = df_t.groupby('Bulan')['Amount'].sum().reset_index()
+    fig4 = px.line(monthly, x='Bulan', y='Amount', markers=True,
+                   labels={'Bulan': 'Bulan', 'Amount': 'Total (USD)'})
+    st.plotly_chart(fig4, use_container_width=True)
+
+    st.subheader("Distribusi Nilai Transaksi")
+    fig5 = px.histogram(df_f, x='Amount', nbins=50, color='Category')
+    st.plotly_chart(fig5, use_container_width=True)
+
+# --- TAB 3: WILAYAH ---
+with tab3:
+    col_c, col_d = st.columns(2)
+    with col_c:
+        st.subheader("Top 10 Wilayah")
+        top_state = df_f.groupby('ship-state')['Amount'].sum().nlargest(10).reset_index()
+        fig6 = px.bar(top_state, x='Amount', y='ship-state', orientation='h',
+                      labels={'Amount': 'Total (USD)', 'ship-state': 'Wilayah'})
+        st.plotly_chart(fig6, use_container_width=True)
+    with col_d:
+        st.subheader("Komposisi Status Pesanan")
+        fig7 = px.pie(df_f, names='Status', values='Amount', hole=0.5)
+        st.plotly_chart(fig7, use_container_width=True)
+
+# ===== INSIGHT =====
+st.markdown("---")
+st.subheader("💡 Insight & Rekomendasi")
+st.markdown("""
+- **Kategori "Set"** mendominasi penjualan (~39 Juta USD), diikuti **kurta** dan **Western Dress**.
+- Pasar terkonsentrasi di **India Selatan**: Tamil Nadu (26,7%) dan Karnataka (23,8%).
+- Rata-rata transaksi **$648,90** → pasar massal sensitif harga.
+- **Korelasi Qty vs Amount = 0,99** → volume langsung menentukan nilai transaksi.
+- **Rekomendasi:** Fokuskan stok & iklan pada kategori Set/kurta, ekspansi ke Maharashtra & Gujarat, buat strategi bundling.
+""")
