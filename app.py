@@ -5,7 +5,7 @@ import numpy as np
 
 st.set_page_config(page_title="Dashboard Amazon Sales", page_icon="🛒", layout="wide")
 st.title("🛒 Dashboard Analisis Penjualan Amazon E-Commerce")
-st.caption("Proyek UAS Visualisasi Data | Lia Khamidatul Aufa | 231101001")
+st.caption("Proyek UAS Visualisasi Data | Dewi Ulan Cahyani | 231101026")
 st.markdown("---")
 
 # ===== LOAD DATA =====
